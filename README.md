@@ -19,7 +19,7 @@ npm run dev
 ## Publicar (Cloudflare)
 
 O deploy é feito pelo próprio Cloudflare a cada push na `main` (Workers & Pages → projeto
-`san-fotografia`, ligado a este repositório; build `npm run build`, deploy `npx wrangler deploy`).
+`sanfotografia`, ligado a este repositório; build `npm run build`, deploy `npx wrangler deploy`).
 O D1 e o namespace KV já existem e estão apontados no `wrangler.jsonc`.
 
 ```bash
