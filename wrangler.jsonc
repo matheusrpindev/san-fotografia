@@ -4,7 +4,7 @@
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
-  // Banco (D1) e fotos (R2).
+  // Banco (D1) e fotos (KV).
   "d1_databases": [
     {
       "binding": "DB",
@@ -13,5 +13,5 @@
       "migrations_dir": "migrations"
     }
   ],
-  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "san-fotografia-media" }]
+  "kv_namespaces": [{ "binding": "MEDIA", "id": "00b353501e984529966eb4325f7990cc" }]
 }

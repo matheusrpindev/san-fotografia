@@ -1,23 +1,25 @@
 import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
 
-// Entrega as fotos guardadas no R2. As chaves são aleatórias e nunca mudam, então o cache é permanente.
+const TYPES = { webp: 'image/webp', jpg: 'image/jpeg' } as const;
+
+// Entrega as fotos guardadas no KV. As chaves são aleatórias e nunca mudam, então o cache é permanente.
 export const GET: APIRoute = async ({ params, request }) => {
   const key = params.key ?? '';
-  if (!/^[a-z]+\/[a-f0-9]{32}(-t)?\.(webp|jpg)$/.test(key)) return new Response('Não encontrado.', { status: 404 });
+  const match = /^[a-z]+\/[a-f0-9]{32}(-t)?\.(webp|jpg)$/.exec(key);
+  if (!match) return new Response('Não encontrado.', { status: 404 });
 
-  const object = await env.MEDIA.get(key);
-  if (!object) return new Response('Não encontrado.', { status: 404 });
-  if (request.headers.get('if-none-match') === object.httpEtag) {
-    await object.body.cancel();
-    return new Response(null, { status: 304 });
-  }
+  const etag = `"${key}"`;
+  if (request.headers.get('if-none-match') === etag) return new Response(null, { status: 304 });
 
-  return new Response(object.body, {
+  const body = await env.MEDIA.get(key, 'stream');
+  if (!body) return new Response('Não encontrado.', { status: 404 });
+
+  return new Response(body, {
     headers: {
-      'Content-Type': object.httpMetadata?.contentType ?? 'application/octet-stream',
+      'Content-Type': TYPES[match[2] as keyof typeof TYPES],
       'Cache-Control': 'public, max-age=31536000, immutable',
-      ETag: object.httpEtag,
+      ETag: etag,
       'X-Content-Type-Options': 'nosniff',
     },
   });

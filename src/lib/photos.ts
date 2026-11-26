@@ -85,5 +85,5 @@ export async function updateAlt(id: number, alt: string) {
 
 export async function deletePhoto(photo: Photo) {
   await env.DB.prepare('DELETE FROM photos WHERE id = ?').bind(photo.id).run();
-  await env.MEDIA.delete([photo.full_key, photo.thumb_key]);
+  await Promise.all([env.MEDIA.delete(photo.full_key), env.MEDIA.delete(photo.thumb_key)]);
 }

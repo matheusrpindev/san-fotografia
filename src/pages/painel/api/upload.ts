@@ -8,9 +8,9 @@ const MAX_THUMB = 1024 * 1024;
 
 /** Identifica o tipo real pelo conteúdo do arquivo (não pelo nome nem pelo tipo informado). */
 function sniff(bytes: Uint8Array) {
-  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return { ext: 'jpg', type: 'image/jpeg' } as const;
+  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return { ext: 'jpg' } as const;
   const tag = (o: number) => String.fromCharCode(...bytes.subarray(o, o + 4));
-  if (bytes.length > 12 && tag(0) === 'RIFF' && tag(8) === 'WEBP') return { ext: 'webp', type: 'image/webp' } as const;
+  if (bytes.length > 12 && tag(0) === 'RIFF' && tag(8) === 'WEBP') return { ext: 'webp' } as const;
   return null;
 }
 
@@ -44,13 +44,13 @@ export const POST: APIRoute = async ({ request, locals }) => {
   const thumbKey = `${service.slug}/${id}-t.${thumbKind.ext}`;
 
   await Promise.all([
-    env.MEDIA.put(fullKey, fullBytes, { httpMetadata: { contentType: fullKind.type } }),
-    env.MEDIA.put(thumbKey, thumbBytes, { httpMetadata: { contentType: thumbKind.type } }),
+    env.MEDIA.put(fullKey, fullBytes),
+    env.MEDIA.put(thumbKey, thumbBytes),
   ]);
   try {
     await insertPhoto({ service: service.slug, full_key: fullKey, thumb_key: thumbKey, width, height });
   } catch (e) {
-    await env.MEDIA.delete([fullKey, thumbKey]);
+    await Promise.all([env.MEDIA.delete(fullKey), env.MEDIA.delete(thumbKey)]);
     throw e;
   }
   return Response.json({ ok: true });
