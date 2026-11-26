@@ -4,9 +4,14 @@
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
-  // Banco (D1) e fotos (R2). Sem ids aqui: o wrangler cria os recursos no primeiro deploy.
+  // Banco (D1) e fotos (R2).
   "d1_databases": [
-    { "binding": "DB", "database_name": "san-fotografia", "migrations_dir": "migrations" }
+    {
+      "binding": "DB",
+      "database_name": "san-fotografia",
+      "database_id": "9f630cd5-ce01-42bd-ab90-950b5c40232b",
+      "migrations_dir": "migrations"
+    }
   ],
   "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "san-fotografia-media" }]
 }
