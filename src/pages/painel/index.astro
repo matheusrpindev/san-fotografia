@@ -1,0 +1,164 @@
+---
+import Painel from '../../layouts/Painel.astro';
+import { listPhotos, mediaUrl } from '../../lib/photos';
+import { SERVICES, getService } from '../../lib/site';
+
+if (!Astro.locals.admin) return Astro.redirect('/painel/login');
+const service = getService(Astro.url.searchParams.get('servico')) ?? SERVICES[0];
+const photos = await listPhotos(service.slug, { includeHidden: true });
+---
+<Painel title={service.title}>
+  <div class="panel">
+    <header class="wrap top">
+      <a href="/painel"><img src="/logo.png" alt="SAN Fotografia" width="386" height="173" /></a>
+      <div class="links">
+        <a class="btn btn-ghost small" href={`/${service.slug}`} target="_blank" rel="noopener">Ver no site</a>
+        <form method="post" action="/painel/api/logout"><button class="btn btn-ghost small">Sair</button></form>
+      </div>
+    </header>
+
+    <nav class="wrap tabs" aria-label="Serviços">
+      {SERVICES.map((s) => (
+        <a href={`/painel?servico=${s.slug}`} aria-current={s.slug === service.slug ? 'page' : undefined}>{s.title}</a>
+      ))}
+    </nav>
+
+    <main class="wrap">
+      <section class="upload" data-service={service.slug}>
+        <h1>{service.title}</h1>
+        <p class="muted">Escolha uma ou várias fotos. Elas são reduzidas automaticamente antes do envio; guarde os originais com você.</p>
+        <label class="btn btn-primary" for="files">Adicionar fotos</label>
+        <input class="sr-only" id="files" type="file" accept="image/jpeg,image/png,image/webp" multiple />
+        <p class="status" role="status" aria-live="polite"></p>
+      </section>
+
+      {photos.length === 0 && <p class="muted empty">Nenhuma foto neste serviço ainda.</p>}
+      <ul class="grid">
+        {photos.map((p, i) => (
+          <li id={`foto-${p.id}`} class:list={{ hidden: !p.published }}>
+            <img src={mediaUrl(p.thumb_key)} alt={p.alt} width={p.width} height={p.height} loading="lazy" />
+            <div class="tags">
+              {i === 0 && p.published ? <span>Capa</span> : null}
+              {p.featured ? <span>Destaque</span> : null}
+              {!p.published && <span class="off">Oculta</span>}
+            </div>
+            <form method="post" action="/painel/api/photo" class="alt">
+              <input type="hidden" name="id" value={p.id} />
+              <label for={`alt-${p.id}`}>Descrição da foto (acessibilidade e Google)</label>
+              <div><input id={`alt-${p.id}`} type="text" name="alt" value={p.alt} maxlength="200" /><button class="btn btn-ghost small" name="action" value="alt">Salvar</button></div>
+            </form>
+            <form method="post" action="/painel/api/photo" class="actions">
+              <input type="hidden" name="id" value={p.id} />
+              <button class="btn btn-ghost small" name="action" value="up" disabled={i === 0} aria-label="Mover para antes">←</button>
+              <button class="btn btn-ghost small" name="action" value="down" disabled={i === photos.length - 1} aria-label="Mover para depois">→</button>
+              <button class="btn btn-ghost small" name="action" value="feature">{p.featured ? 'Tirar destaque' : 'Destacar'}</button>
+              <button class="btn btn-ghost small" name="action" value="toggle">{p.published ? 'Ocultar' : 'Publicar'}</button>
+              <button class="btn btn-ghost small danger" name="action" value="delete" data-confirm="Excluir esta foto definitivamente?">Excluir</button>
+            </form>
+          </li>
+        ))}
+      </ul>
+    </main>
+  </div>
+</Painel>
+
+<script>
+  const FULL = 2400;
+  const THUMB = 900;
+
+  async function load(file: File) {
+    try {
+      return await createImageBitmap(file, { imageOrientation: 'from-image' });
+    } catch {
+      throw new Error('não foi possível ler a imagem');
+    }
+  }
+
+  function encode(source: ImageBitmap, max: number, quality: number) {
+    const scale = Math.min(1, max / Math.max(source.width, source.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(source.width * scale);
+    canvas.height = Math.round(source.height * scale);
+    const ctx = canvas.getContext('2d')!;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+    const toBlob = (type: string) => new Promise<Blob | null>((r) => canvas.toBlob(r, type, quality));
+    return (async () => {
+      // Navegadores sem codificador WebP devolvem PNG; nesse caso usamos JPEG.
+      let blob = await toBlob('image/webp');
+      if (!blob || blob.type !== 'image/webp') blob = await toBlob('image/jpeg');
+      if (!blob) throw new Error('falha ao converter a imagem');
+      return { blob, width: canvas.width, height: canvas.height };
+    })();
+  }
+
+  const section = document.querySelector<HTMLElement>('.upload')!;
+  const input = document.querySelector<HTMLInputElement>('#files')!;
+  const status = section.querySelector<HTMLElement>('.status')!;
+
+  input.addEventListener('change', async () => {
+    const files = [...(input.files ?? [])];
+    if (!files.length) return;
+    input.disabled = true;
+    const failures: string[] = [];
+    for (const [i, file] of files.entries()) {
+      status.textContent = `Enviando ${i + 1} de ${files.length}…`;
+      try {
+        const bitmap = await load(file);
+        const full = await encode(bitmap, FULL, 0.86);
+        const thumb = await encode(bitmap, THUMB, 0.8);
+        bitmap.close();
+        const body = new FormData();
+        body.set('service', section.dataset.service!);
+        body.set('full', full.blob, 'full');
+        body.set('thumb', thumb.blob, 'thumb');
+        body.set('width', String(full.width));
+        body.set('height', String(full.height));
+        const res = await fetch('/painel/api/upload', { method: 'POST', body });
+        if (res.status === 401) { location.href = '/painel/login'; return; }
+        if (!res.ok) throw new Error(((await res.json().catch(() => null)) as { error?: string } | null)?.error ?? `erro ${res.status}`);
+      } catch (e) {
+        failures.push(`${file.name}: ${(e as Error).message}`);
+      }
+    }
+    if (failures.length) {
+      status.textContent = `Não enviadas — ${failures.join('; ')}`;
+      input.disabled = false;
+      input.value = '';
+      if (failures.length < files.length) setTimeout(() => location.reload(), 4000);
+    } else {
+      location.reload();
+    }
+  });
+
+  document.addEventListener('submit', (e) => {
+    const message = (e.submitter as HTMLElement | null)?.dataset.confirm;
+    if (message && !confirm(message)) e.preventDefault();
+  });
+</script>
+
+<style>
+  .top { display: flex; align-items: center; justify-content: space-between; padding: 1rem 0; }
+  .top img { height: 2.75rem; width: auto; }
+  .links { display: flex; gap: .5rem; }
+  .tabs { display: flex; gap: .5rem; overflow-x: auto; padding-bottom: .5rem; border-bottom: 1px solid var(--line); }
+  .tabs a { flex: none; min-height: 2.75rem; display: inline-flex; align-items: center; padding: 0 1rem; border-radius: 999px; text-decoration: none; font-size: .85rem; color: var(--muted); }
+  .tabs a[aria-current] { background: var(--surface); color: var(--white); border: 1px solid var(--violet); }
+  .upload { display: grid; gap: 1rem; justify-items: start; padding: 2.5rem 0; }
+  .upload h1 { font-size: 2.5rem; }
+  .upload:has(input:focus-visible) label { outline: 2px solid var(--lilac); outline-offset: 3px; }
+  .upload:has(input:disabled) label { opacity: .5; pointer-events: none; }
+  .status:empty { display: none; }
+  .empty { padding: 3rem 0; }
+  .grid { list-style: none; margin: 0; padding: 0 0 4rem; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); }
+  .grid li { position: relative; display: grid; gap: .75rem; align-content: start; padding: .75rem; background: var(--surface); border: 1px solid var(--line); border-radius: .75rem; scroll-margin-top: 1rem; }
+  .grid li > img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: .4rem; }
+  .grid li.hidden > img { opacity: .4; }
+  .tags { position: absolute; top: 1.25rem; left: 1.25rem; display: flex; gap: .35rem; }
+  .tags span { font-size: .7rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; padding: .2rem .55rem; border-radius: 999px; background: var(--lilac); color: #0b0a0f; }
+  .tags .off { background: #3a3547; color: var(--white); }
+  .alt { display: grid; gap: .35rem; }
+  .alt div { display: flex; gap: .5rem; }
+  .actions { display: flex; flex-wrap: wrap; gap: .4rem; }
+  button:disabled { opacity: .35; cursor: default; transform: none; }
+</style>

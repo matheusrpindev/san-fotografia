@@ -1,0 +1,29 @@
+---
+import Site from '../layouts/Site.astro';
+import Gallery from '../components/Gallery.astro';
+import { listPhotos } from '../lib/photos';
+import { getService, whatsAppLink } from '../lib/site';
+
+const service = getService(Astro.params.servico);
+if (!service) return new Response(null, { status: 404 });
+const photos = await listPhotos(service.slug);
+---
+<Site title={service.title} description={service.description}>
+  <section class="wrap head">
+    <p class="eyebrow">Portfólio</p>
+    <h1>{service.title}</h1>
+    <p class="muted lead">{service.description}</p>
+    <a class="btn btn-primary" href={whatsAppLink(`Olá! Gostaria de um orçamento para ${service.title.toLowerCase()}.`)} target="_blank" rel="noopener">Pedir orçamento</a>
+  </section>
+  <section class="wrap">
+    {photos.length > 0
+      ? <Gallery photos={photos} label={`Foto de ${service.title.toLowerCase()}`} />
+      : <p class="empty muted">As fotos deste serviço serão publicadas em breve.</p>}
+  </section>
+</Site>
+
+<style>
+  .head { padding: 4.5rem 0 3rem; display: grid; gap: 1rem; justify-items: start; }
+  .lead { font-size: 1.1rem; max-width: 40ch; margin-bottom: .75rem; }
+  .empty { border: 1px dashed var(--line); border-radius: .5rem; padding: 4rem 1rem; text-align: center; }
+</style>

@@ -1,0 +1,74 @@
+---
+import Site from '../layouts/Site.astro';
+import Gallery from '../components/Gallery.astro';
+import { listCovers, listFeatured, mediaUrl } from '../lib/photos';
+import { SERVICES, SITE, whatsAppLink } from '../lib/site';
+
+const [covers, featured] = await Promise.all([listCovers(), listFeatured()]);
+---
+<Site>
+  <section class="hero">
+    <div class="glow" aria-hidden="true"></div>
+    <div class="wrap">
+      <h1 class="sr-only">{SITE.name}</h1>
+      <img class="mark" src="/logo.png" alt="" width="386" height="173" />
+      <p class="tagline">{SITE.tagline}</p>
+      <div class="cta">
+        <a class="btn btn-primary" href={whatsAppLink()} target="_blank" rel="noopener">Pedir orçamento</a>
+        <a class="btn btn-ghost" href="#servicos">Ver trabalhos</a>
+      </div>
+    </div>
+  </section>
+
+  <section id="servicos" class="wrap block">
+    <p class="eyebrow">Serviços</p>
+    <h2>O que eu fotografo</h2>
+    <ul class="cards">
+      {SERVICES.map((s) => {
+        const cover = covers.get(s.slug);
+        return (
+          <li>
+            <a href={`/${s.slug}`} class="card">
+              {cover
+                ? <img src={mediaUrl(cover.thumb_key)} alt="" width={cover.width} height={cover.height} loading="lazy" />
+                : <span class="blank" aria-hidden="true"></span>}
+              <span class="label">
+                <strong>{s.title}</strong>
+                <span>{s.description}</span>
+              </span>
+            </a>
+          </li>
+        );
+      })}
+    </ul>
+  </section>
+
+  {featured.length > 0 && (
+    <section class="wrap block">
+      <p class="eyebrow">Destaques</p>
+      <h2>Trabalhos recentes</h2>
+      <div class="featured"><Gallery photos={featured} label="Foto em destaque" /></div>
+    </section>
+  )}
+</Site>
+
+<style>
+  .hero { position: relative; overflow: hidden; text-align: center; padding: clamp(5rem, 16vh, 10rem) 0; }
+  .glow { position: absolute; inset: 0; background: radial-gradient(40rem 26rem at 50% 45%, rgb(122 69 230 / .28), transparent 70%); }
+  .hero .wrap { position: relative; }
+  .mark { width: min(30rem, 82vw); margin-inline: auto; }
+  .tagline { margin-top: 2rem; font-family: var(--serif); font-size: clamp(1.4rem, 3.5vw, 2rem); color: var(--muted); }
+  .cta { margin-top: 2.5rem; display: flex; flex-wrap: wrap; gap: .75rem; justify-content: center; }
+  .block { padding-top: 5rem; }
+  .block h2 { margin: .75rem 0 2.5rem; }
+  .cards { list-style: none; margin: 0; padding: 0; display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
+  .card { position: relative; display: block; aspect-ratio: 3 / 4; overflow: hidden; border-radius: .25rem; text-decoration: none; background: var(--surface); }
+  .card img, .blank { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .6s; }
+  .blank { background: radial-gradient(120% 80% at 30% 10%, rgb(155 107 245 / .35), transparent 60%), var(--surface); }
+  .card:hover img, .card:hover .blank { transform: scale(1.05); }
+  .label { position: absolute; inset: auto 0 0; padding: 4rem 1.25rem 1.25rem; background: linear-gradient(transparent, rgb(0 0 0 / .9)); display: grid; gap: .25rem; }
+  .label strong { font: 500 1.75rem var(--serif); }
+  .label span { font-size: .85rem; color: var(--muted); }
+  .card::after { content: ''; position: absolute; inset: auto 1.25rem 0; height: 2px; background: var(--gradient); transform: scaleX(0); transform-origin: left; transition: transform .4s; }
+  .card:hover::after { transform: scaleX(1); }
+</style>

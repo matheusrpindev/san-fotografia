@@ -1,0 +1,99 @@
+---
+import '@fontsource-variable/montserrat';
+import '@fontsource/cormorant-garamond/500.css';
+import '../styles/global.css';
+import { SERVICES, SITE, instagramLink, whatsAppLink } from '../lib/site';
+
+interface Props { title?: string; description?: string }
+const { title, description = `${SITE.name} — ${SITE.tagline}` } = Astro.props;
+const fullTitle = title ? `${title} · ${SITE.name}` : SITE.name;
+const path = Astro.url.pathname.replace(/\/$/, '');
+---
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#000000" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <a class="skip" href="#conteudo">Pular para o conteúdo</a>
+    <header class="top">
+      <div class="wrap bar">
+        <a href="/" class="logo" aria-label={`${SITE.name} — início`}>
+          <img src="/logo.png" alt="" width="386" height="173" />
+        </a>
+        <button class="menu-btn" aria-expanded="false" aria-controls="menu">
+          <span class="sr-only">Abrir menu</span><span class="bars" aria-hidden="true"></span>
+        </button>
+        <nav id="menu" aria-label="Principal">
+          {SERVICES.map((s) => (
+            <a href={`/${s.slug}`} aria-current={path === `/${s.slug}` ? 'page' : undefined}>{s.title}</a>
+          ))}
+          <a href="/#contato">Contato</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="conteudo"><slot /></main>
+
+    <footer id="contato">
+      <div class="wrap foot">
+        <div>
+          <p class="eyebrow">Contato</p>
+          <h2>Vamos conversar sobre as suas fotos?</h2>
+        </div>
+        <div class="actions">
+          <a class="btn btn-primary" href={whatsAppLink()} target="_blank" rel="noopener">WhatsApp {SITE.whatsappLabel}</a>
+          <a class="btn btn-ghost" href={instagramLink} target="_blank" rel="noopener">@{SITE.instagram}</a>
+        </div>
+      </div>
+      <p class="wrap copy muted">© {new Date().getFullYear()} {SITE.name}</p>
+    </footer>
+
+    <script>
+      const btn = document.querySelector<HTMLButtonElement>('.menu-btn')!;
+      const menu = document.getElementById('menu')!;
+      const toggle = (open: boolean) => {
+        btn.setAttribute('aria-expanded', String(open));
+        menu.classList.toggle('open', open);
+      };
+      btn.addEventListener('click', () => toggle(btn.getAttribute('aria-expanded') !== 'true'));
+      menu.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('a')) toggle(false); });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') toggle(false); });
+    </script>
+  </body>
+</html>
+
+<style>
+  .skip { position: absolute; left: -999px; top: .5rem; z-index: 50; background: var(--white); color: var(--black); padding: .5rem 1rem; border-radius: .5rem; }
+  .skip:focus { left: .5rem; }
+  .top { position: sticky; top: 0; z-index: 20; background: rgb(0 0 0 / .85); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+  .bar { display: flex; align-items: center; justify-content: space-between; min-height: 4.5rem; }
+  .logo img { height: 3rem; width: auto; }
+  nav { display: flex; gap: 2rem; }
+  nav a { font-size: .8rem; letter-spacing: .14em; text-transform: uppercase; text-decoration: none; color: var(--muted); padding: .75rem 0; border-bottom: 1px solid transparent; transition: color .2s; }
+  nav a:hover, nav a[aria-current] { color: var(--white); }
+  nav a[aria-current] { border-color: var(--violet); }
+  .menu-btn { display: none; width: 2.75rem; height: 2.75rem; background: none; border: 0; cursor: pointer; }
+  .bars, .bars::before, .bars::after { display: block; width: 1.5rem; height: 2px; background: var(--white); margin-inline: auto; position: relative; }
+  .bars::before, .bars::after { content: ''; position: absolute; left: 0; }
+  .bars::before { top: -7px; } .bars::after { top: 7px; }
+  @media (max-width: 56rem) {
+    .menu-btn { display: block; }
+    nav { display: none; position: absolute; inset: 100% 0 auto; flex-direction: column; gap: 0; background: var(--ink); border-bottom: 1px solid var(--line); padding: .5rem 1rem 1rem; }
+    nav.open { display: flex; }
+    nav a { padding: 1rem 0; border-bottom: 1px solid var(--line); font-size: .9rem; }
+  }
+  footer { border-top: 1px solid var(--line); background: var(--ink); margin-top: 6rem; padding: 4rem 0 2rem; }
+  .foot { display: flex; flex-wrap: wrap; gap: 2rem; align-items: end; justify-content: space-between; }
+  .foot h2 { margin-top: .75rem; max-width: 18ch; }
+  .actions { display: flex; flex-wrap: wrap; gap: .75rem; }
+  .copy { margin-top: 3rem; font-size: .8rem; }
+</style>

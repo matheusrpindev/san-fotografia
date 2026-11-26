@@ -1,0 +1,12 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "san-fotografia",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  // Banco (D1) e fotos (R2). Sem ids aqui: o wrangler cria os recursos no primeiro deploy.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "san-fotografia", "migrations_dir": "migrations" }
+  ],
+  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "san-fotografia-media" }]
+}

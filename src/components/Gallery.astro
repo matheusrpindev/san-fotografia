@@ -1,0 +1,67 @@
+---
+import { mediaUrl, type Photo } from '../lib/photos';
+interface Props { photos: Photo[]; label: string }
+const { photos, label } = Astro.props;
+---
+<ul class="gallery" aria-label={label}>
+  {photos.map((p, i) => (
+    <li>
+      <a href={mediaUrl(p.full_key)} data-index={i} data-alt={p.alt || label}>
+        <img src={mediaUrl(p.thumb_key)} alt={p.alt || label} width={p.width} height={p.height} loading={i < 6 ? 'eager' : 'lazy'} decoding="async" />
+      </a>
+    </li>
+  ))}
+</ul>
+
+<dialog class="lightbox" aria-label="Foto ampliada">
+  <img alt="" />
+  <button class="close" aria-label="Fechar">×</button>
+  <button class="nav prev" aria-label="Foto anterior">‹</button>
+  <button class="nav next" aria-label="Próxima foto">›</button>
+</dialog>
+
+<script>
+  document.querySelectorAll<HTMLElement>('.gallery').forEach((gallery) => {
+    const dialog = gallery.nextElementSibling as HTMLDialogElement;
+    const img = dialog.querySelector('img')!;
+    const links = [...gallery.querySelectorAll<HTMLAnchorElement>('a')];
+    let current = 0;
+    const show = (i: number) => {
+      current = (i + links.length) % links.length;
+      img.src = links[current].href;
+      img.alt = links[current].dataset.alt ?? '';
+    };
+    gallery.addEventListener('click', (e) => {
+      const link = (e.target as HTMLElement).closest('a');
+      if (!link) return;
+      e.preventDefault();
+      show(Number(link.dataset.index));
+      dialog.showModal();
+    });
+    dialog.querySelector('.close')!.addEventListener('click', () => dialog.close());
+    dialog.querySelector('.prev')!.addEventListener('click', () => show(current - 1));
+    dialog.querySelector('.next')!.addEventListener('click', () => show(current + 1));
+    dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
+    dialog.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') show(current - 1);
+      if (e.key === 'ArrowRight') show(current + 1);
+    });
+    dialog.addEventListener('close', () => { img.removeAttribute('src'); links[current]?.focus(); });
+  });
+</script>
+
+<style>
+  .gallery { list-style: none; margin: 0; padding: 0; columns: 3 18rem; column-gap: .75rem; }
+  .gallery li { break-inside: avoid; margin-bottom: .75rem; overflow: hidden; border-radius: .25rem; background: var(--surface); }
+  .gallery img { width: 100%; transition: transform .5s, opacity .3s; }
+  .gallery a:hover img { transform: scale(1.03); opacity: .9; }
+  .lightbox { border: 0; padding: 0; background: transparent; max-width: 100vw; max-height: 100dvh; width: 100vw; height: 100dvh; }
+  .lightbox[open] { display: grid; place-items: center; }
+  .lightbox::backdrop { background: rgb(0 0 0 / .94); }
+  .lightbox img { max-width: 94vw; max-height: 90dvh; object-fit: contain; }
+  .lightbox button { position: fixed; width: 3rem; height: 3rem; border-radius: 50%; border: 1px solid var(--line); background: rgb(0 0 0 / .6); color: var(--white); font-size: 1.75rem; line-height: 1; cursor: pointer; }
+  .lightbox button:hover { border-color: var(--lilac); }
+  .close { top: 1rem; right: 1rem; }
+  .nav { top: 50%; translate: 0 -50%; }
+  .prev { left: 1rem; } .next { right: 1rem; }
+</style>

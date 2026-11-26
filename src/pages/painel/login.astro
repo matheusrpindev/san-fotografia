@@ -1,0 +1,31 @@
+---
+import Painel from '../../layouts/Painel.astro';
+if (Astro.locals.admin) return Astro.redirect('/painel');
+const erro = Astro.url.searchParams.get('erro');
+const message =
+  erro === 'limite' ? 'Muitas tentativas. Aguarde 15 minutos e tente de novo.'
+  : erro === 'senha' ? 'Senha incorreta.'
+  : null;
+---
+<Painel title="Entrar">
+  <main class="panel login">
+    <img src="/logo.png" alt="SAN Fotografia" width="386" height="173" />
+    <form method="post" action="/painel/api/login">
+      <h1>Painel</h1>
+      {message && <p class="notice" role="alert">{message}</p>}
+      <div>
+        <label for="senha">Senha</label>
+        <input id="senha" name="senha" type="password" autocomplete="current-password" required autofocus />
+      </div>
+      <button class="btn btn-primary" type="submit">Entrar</button>
+    </form>
+  </main>
+</Painel>
+
+<style>
+  .login { min-height: 100dvh; display: grid; place-content: center; gap: 2rem; padding: 1rem; justify-items: center; }
+  .login img { width: 14rem; }
+  form { width: min(22rem, 92vw); display: grid; gap: 1.25rem; padding: 2rem; background: var(--surface); border: 1px solid var(--line); border-radius: 1rem; }
+  h1 { font-size: 2rem; }
+  form div { display: grid; gap: .4rem; }
+</style>
