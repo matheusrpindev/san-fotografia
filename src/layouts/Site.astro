@@ -5,7 +5,7 @@ import '../styles/global.css';
 import { SERVICES, SITE, instagramLink, whatsAppLink } from '../lib/site';
 
 interface Props { title?: string; description?: string }
-const { title, description = `${SITE.name} — ${SITE.tagline}` } = Astro.props;
+const { title, description = `${SITE.name} — ${SITE.tagline} Atendimento em ${SITE.region}.` } = Astro.props;
 const fullTitle = title ? `${title} · ${SITE.name}` : SITE.name;
 const path = Astro.url.pathname.replace(/\/$/, '');
 ---
@@ -54,7 +54,7 @@ const path = Astro.url.pathname.replace(/\/$/, '');
           <a class="btn btn-ghost" href={instagramLink} target="_blank" rel="noopener">@{SITE.instagram}</a>
         </div>
       </div>
-      <p class="wrap copy muted">© {new Date().getFullYear()} {SITE.name}</p>
+      <p class="wrap copy muted">© {new Date().getFullYear()} {SITE.name} · {SITE.region}</p>
     </footer>
 
     <script>

@@ -13,6 +13,7 @@ const [covers, featured] = await Promise.all([listCovers(), listFeatured()]);
       <h1 class="sr-only">{SITE.name}</h1>
       <img class="mark" src="/logo.png" alt="" width="386" height="173" />
       <p class="tagline">{SITE.tagline}</p>
+      <p class="eyebrow region">{SITE.region}</p>
       <div class="cta">
         <a class="btn btn-primary" href={whatsAppLink()} target="_blank" rel="noopener">Pedir orçamento</a>
         <a class="btn btn-ghost" href="#servicos">Ver trabalhos</a>
@@ -58,6 +59,7 @@ const [covers, featured] = await Promise.all([listCovers(), listFeatured()]);
   .hero .wrap { position: relative; }
   .mark { width: min(30rem, 82vw); margin-inline: auto; }
   .tagline { margin-top: 2rem; font-family: var(--serif); font-size: clamp(1.4rem, 3.5vw, 2rem); color: var(--muted); }
+  .region { margin-top: 1rem; }
   .cta { margin-top: 2.5rem; display: flex; flex-wrap: wrap; gap: .75rem; justify-content: center; }
   .block { padding-top: 5rem; }
   .block h2 { margin: .75rem 0 2.5rem; }

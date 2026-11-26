@@ -2,17 +2,18 @@
 import Site from '../layouts/Site.astro';
 import Gallery from '../components/Gallery.astro';
 import { listPhotos } from '../lib/photos';
-import { getService, whatsAppLink } from '../lib/site';
+import { SITE, getService, whatsAppLink } from '../lib/site';
 
 const service = getService(Astro.params.servico);
 if (!service) return new Response(null, { status: 404 });
 const photos = await listPhotos(service.slug);
 ---
-<Site title={service.title} description={service.description}>
+<Site title={service.title} description={`${service.summary} Atendimento em ${SITE.region}.`}>
   <section class="wrap head">
     <p class="eyebrow">Portfólio</p>
     <h1>{service.title}</h1>
-    <p class="muted lead">{service.description}</p>
+    <p class="muted lead">{service.summary}</p>
+    <p class="eyebrow">{SITE.region}</p>
     <a class="btn btn-primary" href={whatsAppLink(`Olá! Gostaria de um orçamento para ${service.title.toLowerCase()}.`)} target="_blank" rel="noopener">Pedir orçamento</a>
   </section>
   <section class="wrap">
@@ -24,6 +25,7 @@ const photos = await listPhotos(service.slug);
 
 <style>
   .head { padding: 4.5rem 0 3rem; display: grid; gap: 1rem; justify-items: start; }
-  .lead { font-size: 1.1rem; max-width: 40ch; margin-bottom: .75rem; }
+  .head .btn { margin-top: .75rem; }
+  .lead { font-size: 1.1rem; max-width: 52ch; }
   .empty { border: 1px dashed var(--line); border-radius: .5rem; padding: 4rem 1rem; text-align: center; }
 </style>
